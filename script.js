@@ -1,35 +1,33 @@
 /* ─────────────────────────────────────────────
    INSA CHOPSTICK WORKSHOP — script.js
-   수정 사항: 1인당 20,000원 / 인원 1~20명 / KRW 설정
+   - 현장 결제 (온라인 결제 없음): 1인당 20,000원
+   - 예약 시 예약자명 / 전화번호 / 인원 등이 NOTIFY_EMAIL 로 전송됨 (FormSubmit 사용)
 ───────────────────────────────────────────── */
 
-// ── CONFIG (설정) ────────────────────
-const STRIPE_PUBLISHABLE_KEY = 'pk_test_YOUR_KEY_HERE';
-const PRICE_PER_PERSON       = 20000;   // 1인당 20,000원
-const CURRENCY_SYMBOL        = '₩';
-const CURRENCY_CODE          = 'krw';  
-const BACKEND_URL            = '/api/create-payment-intent'; 
+// ── CONFIG ────────────────────────────────
+const PRICE_PER_PERSON = 20000;            // 1인당 20,000원 (현장 결제)
+const CURRENCY_SYMBOL  = '₩';
+const NOTIFY_EMAIL     = 'lkj1769@gmail.com';
+const FORM_ENDPOINT    = 'https://formsubmit.co/ajax/' + NOTIFY_EMAIL;
 // ───────────────────────────────────────────
 
-// ── STATE (상태) ──────────────────────────────────
-let guestCount = 1; // 최소 인원 1명으로 시작
-let stripe, cardElement;
+// ── STATE ─────────────────────────────────
+let guestCount = 1;
 let formData = {};
 
-// ── DOM READY ──────────────────────────────
+// ── DOM READY ─────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   initNav();
   initGuestCounter();
-  initPricePreview();
-  initStripe();
+  updatePriceDisplay();
   setMinDate();
 });
 
-// ── NAV SCROLL & MOBILE MENU ───────────────
+// ── NAV SCROLL & MOBILE MENU ──────────────
 function initNav() {
-  const nav       = document.getElementById('nav');
-  const hamburger = document.getElementById('hamburger');
-  const mobileMenu= document.getElementById('mobileMenu');
+  const nav        = document.getElementById('nav');
+  const hamburger  = document.getElementById('hamburger');
+  const mobileMenu = document.getElementById('mobileMenu');
 
   window.addEventListener('scroll', () => {
     nav.classList.toggle('scrolled', window.scrollY > 40);
@@ -46,25 +44,22 @@ function closeMobileMenu() {
   document.getElementById('mobileMenu').classList.remove('open');
 }
 
-// ── SET MINIMUM DATE (오늘 이후만 선택 가능) ───────────────
+// ── MINIMUM DATE (today) ──────────────────
 function setMinDate() {
-  const today = new Date().toISOString().split('T')[0];
+  const d = new Date();
+  const today = d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
   document.getElementById('sessionDate').min = today;
 }
 
-// ── GUEST COUNTER (인원 조절: 1~20명) ──────────────────────────
+// ── GUEST COUNTER (1–20) ──────────────────
 function initGuestCounter() {
   document.getElementById('guestMinus').addEventListener('click', () => {
-    if (guestCount > 1) { // 최소 1명
-      guestCount--; 
-      updateGuests(); 
-    }
+    if (guestCount > 1) { guestCount--; updateGuests(); }
   });
   document.getElementById('guestPlus').addEventListener('click', () => {
-    if (guestCount < 20) { // 최대 20명
-      guestCount++; 
-      updateGuests(); 
-    }
+    if (guestCount < 20) { guestCount++; updateGuests(); }
   });
 }
 
@@ -74,49 +69,16 @@ function updateGuests() {
   updatePriceDisplay();
 }
 
-// ── PRICE PREVIEW (가격 표시 업데이트) ──────────────────────────
-function initPricePreview() {
-  updatePriceDisplay();
-}
-
+// ── PRICE ─────────────────────────────────
 function updatePriceDisplay() {
-  const total = PRICE_PER_PERSON * guestCount;
-  document.getElementById('priceTotal').textContent = formatPrice(total);
+  document.getElementById('priceTotal').textContent = formatPrice(PRICE_PER_PERSON * guestCount);
 }
 
 function formatPrice(amount) {
-  // KRW(원)는 소수점이 없으므로 콤마 형식만 적용
-  return CURRENCY_SYMBOL + amount.toLocaleString();
+  return CURRENCY_SYMBOL + amount.toLocaleString('en-US');
 }
 
-// ── STRIPE INIT (결제 초기화) ────────────────────────────
-function initStripe() {
-  if (STRIPE_PUBLISHABLE_KEY === 'pk_test_YOUR_KEY_HERE') {
-    document.getElementById('stripe-card-element').innerHTML =
-      '<p style="color:rgba(242,237,229,0.4); font-size:13px; padding: 2px 0;">💳 Card input (Stripe) — add your publishable key in script.js</p>';
-    return;
-  }
-
-  stripe = Stripe(STRIPE_PUBLISHABLE_KEY);
-  const elements = stripe.elements({
-    appearance: {
-      theme: 'night',
-      variables: {
-        colorPrimary: '#b8936a',
-        colorBackground: 'rgba(255,255,255,0.06)',
-        colorText: '#faf8f4',
-        colorDanger: '#f87171',
-        fontFamily: 'DM Sans, system-ui, sans-serif',
-        borderRadius: '6px',
-      }
-    }
-  });
-
-  cardElement = elements.create('card');
-  cardElement.mount('#stripe-card-element');
-}
-
-// ── FORM STEP NAVIGATION ───────────────────
+// ── FORM STEP NAVIGATION ──────────────────
 function goToStep(step) {
   if (step > 1 && !validateCurrentStep(step - 1)) return;
 
@@ -125,8 +87,8 @@ function goToStep(step) {
 
   document.querySelectorAll('.step-dot').forEach((dot, i) => {
     dot.classList.remove('active', 'done');
-    if (i + 1 === step)      dot.classList.add('active');
-    else if (i + 1 < step)   dot.classList.add('done');
+    if (i + 1 === step)    dot.classList.add('active');
+    else if (i + 1 < step) dot.classList.add('done');
   });
 
   if (step === 3) populateSummary();
@@ -139,10 +101,10 @@ function validateCurrentStep(stepNum) {
   if (stepNum === 1) {
     const date = document.getElementById('sessionDate').value;
     const time = document.getElementById('sessionTime').value;
-    if (!date) { alert('날짜를 선택해주세요.'); return false; }
-    if (!time) { alert('시간을 선택해주세요.'); return false; }
-    formData.date  = date;
-    formData.time  = time;
+    if (!date) { alert('Please choose a date.'); return false; }
+    if (!time) { alert('Please choose a time.'); return false; }
+    formData.date   = date;
+    formData.time   = time;
     formData.guests = guestCount;
   }
 
@@ -150,73 +112,133 @@ function validateCurrentStep(stepNum) {
     const firstName = document.getElementById('firstName').value.trim();
     const lastName  = document.getElementById('lastName').value.trim();
     const email     = document.getElementById('email').value.trim();
+    const phone     = document.getElementById('phone').value.trim();
 
-    if (!firstName) { alert('이름(First Name)을 입력해주세요.'); return false; }
-    if (!lastName)  { alert('성(Last Name)을 입력해주세요.'); return false; }
-    if (!email || !email.includes('@')) { alert('유효한 이메일 주소를 입력해주세요.'); return false; }
+    if (!firstName) { alert('Please enter your first name.'); return false; }
+    if (!lastName)  { alert('Please enter your last name.'); return false; }
+    if (!email || !/^\S+@\S+\.\S+$/.test(email)) { alert('Please enter a valid email address.'); return false; }
+    if (phone.replace(/\D/g, '').length < 7) { alert('Please enter a valid phone number.'); return false; }
 
     formData.firstName = firstName;
     formData.lastName  = lastName;
     formData.email     = email;
-    formData.phone     = document.getElementById('phone').value.trim();
+    formData.phone     = phone;
     formData.notes     = document.getElementById('notes').value.trim();
   }
 
   return true;
 }
 
-// ── BOOKING SUMMARY (3단계 요약) ───────────────────────
+// ── BOOKING SUMMARY (step 3) ──────────────
+function formatDate(dateStr) {
+  return new Date(dateStr).toLocaleDateString('en-US', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC'
+  });
+}
+
+function formatTime(t) {
+  const [h, m] = t.split(':').map(Number);
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const hour   = h > 12 ? h - 12 : h === 0 ? 12 : h;
+  return `${hour}:${String(m).padStart(2, '0')} ${suffix}`;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 function populateSummary() {
   const total = PRICE_PER_PERSON * guestCount;
 
   document.getElementById('bookingSummary').innerHTML = `
-    <div><strong>Name:</strong> ${formData.firstName} ${formData.lastName}</div>
-    <div><strong>Date:</strong> ${formData.date}</div>
-    <div><strong>Time:</strong> ${formData.time}</div>
-    <div><strong>Guests:</strong> ${formData.guests} 명</div>
+    <div><strong>Name:</strong> ${escapeHtml(formData.firstName)} ${escapeHtml(formData.lastName)}</div>
+    <div><strong>Phone:</strong> ${escapeHtml(formData.phone)}</div>
+    <div><strong>Date:</strong> ${formatDate(formData.date)}</div>
+    <div><strong>Time:</strong> ${formatTime(formData.time)}</div>
+    <div><strong>Guests:</strong> ${formData.guests}</div>
     <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08);">
-      <strong>Total:</strong> <span style="color: #b8936a; font-size: 16px;">${formatPrice(total)}</span>
+      <strong>Total (pay on-site):</strong> <span style="color: #b8936a; font-size: 16px;">${formatPrice(total)}</span>
     </div>
   `;
 }
 
-// ── FORM SUBMIT ───────────────────────────
+// ── FORM SUBMIT → email to owner ──────────
 document.getElementById('bookingForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  if (!validateCurrentStep(2)) return;
+
+  // Pressing Enter on step 1/2 must not submit the booking
+  if (!document.getElementById('step3').classList.contains('active')) return;
+  if (!validateCurrentStep(1) || !validateCurrentStep(2)) return;
 
   const submitBtn  = document.getElementById('submitBtn');
   const submitText = document.getElementById('submitText');
   const spinner    = document.getElementById('submitSpinner');
+  const errorEl    = document.getElementById('submitError');
 
-  if (STRIPE_PUBLISHABLE_KEY === 'pk_test_YOUR_KEY_HERE') {
-    simulateDemoSuccess();
-    return;
+  submitBtn.disabled = true;
+  submitText.classList.add('hidden');
+  spinner.classList.remove('hidden');
+  errorEl.textContent = '';
+
+  const total = PRICE_PER_PERSON * formData.guests;
+  const ref   = 'INSA-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+  const fullName = `${formData.firstName} ${formData.lastName}`;
+
+  const payload = {
+    _subject:  `New booking: ${fullName} / ${formData.guests} guest(s) / ${formData.date} ${formatTime(formData.time)}`,
+    _template: 'table',
+    _captcha:  'false',
+    booking_id: ref,
+    name:       fullName,
+    phone:      formData.phone,
+    guests:     formData.guests,
+    date:       formData.date,
+    time:       formatTime(formData.time),
+    total_pay_on_site: formatPrice(total),
+    email:      formData.email,
+    notes:      formData.notes || '-'
+  };
+
+  try {
+    const res = await fetch(FORM_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+
+    if (!res.ok || !(data.success === true || data.success === 'true')) {
+      throw new Error(data.message || 'Send failed');
+    }
+
+    showSuccess(ref, total);
+  } catch (err) {
+    console.error(err);
+    errorEl.textContent = 'Sorry, we could not send your booking. Please try again, or email us at ' + NOTIFY_EMAIL + '.';
+  } finally {
+    submitBtn.disabled = false;
+    submitText.classList.remove('hidden');
+    spinner.classList.add('hidden');
   }
-
-  // 실제 Stripe 결제 로직 (중략 - 기존 유지)
 });
 
-function showSuccess(paymentId) {
+// ── SUCCESS STATE ─────────────────────────
+function showSuccess(ref, total) {
   document.querySelectorAll('.form-step').forEach(s => s.classList.remove('active'));
   document.getElementById('step4').classList.add('active');
-  document.querySelectorAll('.step-dot').forEach(d => d.classList.add('done'));
+  document.querySelectorAll('.step-dot').forEach(d => { d.classList.remove('active'); d.classList.add('done'); });
 
-  if (paymentId) {
-    document.getElementById('bookingRef').textContent = 'Booking ID: ' + paymentId.slice(-8).toUpperCase();
-  }
+  document.getElementById('successPay').innerHTML =
+    `Please pay <strong>₩20,000 per person</strong> on-site.<br />Total due on-site: <strong>${formatPrice(total)}</strong>`;
+  document.getElementById('bookingRef').textContent = 'Booking ID: ' + ref;
 }
 
-function simulateDemoSuccess() {
-  setTimeout(() => {
-    showSuccess('DEMO_' + Math.random().toString(36).slice(2,10).toUpperCase());
-  }, 1200);
-}
-
+// ── RESET ─────────────────────────────────
 function resetForm() {
   document.getElementById('bookingForm').reset();
   guestCount = 1;
   updateGuests();
   formData = {};
+  document.getElementById('submitError').textContent = '';
   goToStep(1);
 }

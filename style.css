@@ -641,3 +641,26 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.7); cur
   .about-visual     { grid-template-columns: 1fr; }
   .card-2, .card-3  { grid-column: 1; margin-top: 0; max-width: 100%; }
 }
+
+/* ─────────────────────────────────────────────
+   PAY ON-SITE NOTICE / SUBMIT ERROR
+───────────────────────────────────────────── */
+.pay-notice {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 1rem 1.25rem;
+  background: rgba(184,147,106,0.1);
+  border: 1px solid rgba(184,147,106,0.3);
+  border-radius: var(--radius-sm);
+  font-size: 14px; color: var(--paper);
+  margin-bottom: 1.5rem;
+}
+.pay-notice strong { color: var(--gold); }
+.submit-error { font-size: 13px; color: #f87171; margin-bottom: 1rem; min-height: 18px; }
+.success-pay {
+  font-size: 15px; color: var(--paper);
+  background: rgba(184,147,106,0.12);
+  border: 1px solid rgba(184,147,106,0.3);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px; margin-bottom: 1.5rem;
+}
+.success-pay strong { color: var(--gold); }

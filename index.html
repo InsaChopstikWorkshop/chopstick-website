@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,8 +7,6 @@
   <meta name="description" content="Create your own handmade wooden chopsticks in Insadong, Seoul. A hands-on workshop experience." />
   <link rel="stylesheet" href="style.css" />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
-  <!-- Stripe.js -->
-  <script src="https://js.stripe.com/v3/"></script>
 </head>
 <body>
 
@@ -215,7 +213,6 @@
                 <label for="sessionTime">Time</label>
                 <select id="sessionTime" name="time" required>
                   <option value="">Select a time</option>
-                  <option value="09:00">09:00 AM</option>
                   <option value="10:00">10:00 AM</option>
                   <option value="11:00">11:00 AM</option>
                   <option value="12:00">12:00 PM</option>
@@ -235,10 +232,10 @@
                 <button type="button" class="counter-btn" id="guestPlus">+</button>
                 <input type="hidden" name="guests" id="guestInput" value="1" />
               </div>
-              <p class="input-note">Min 1 / Max 20 guests · ₩20,000 per person</p>
+              <p class="input-note">Min 1 / Max 20 guests · ₩20,000 per person · Pay on-site</p>
             </div>
             <div class="price-summary">
-              <span>Estimated Total</span>
+              <span>Estimated Total (pay on-site)</span>
               <strong id="priceTotal">₩20,000</strong>
             </div>
             <button type="button" class="btn btn-primary full" onclick="goToStep(2)">Continue →</button>
@@ -262,8 +259,8 @@
               <input type="email" id="email" name="email" placeholder="you@email.com" required />
             </div>
             <div class="form-group">
-              <label for="phone">Phone (optional)</label>
-              <input type="tel" id="phone" name="phone" placeholder="+82 10-0000-0000" />
+              <label for="phone">Phone Number</label>
+              <input type="tel" id="phone" name="phone" placeholder="+82 10-0000-0000" required />
             </div>
             <div class="form-group">
               <label for="notes">Special Requests (optional)</label>
@@ -275,28 +272,24 @@
             </div>
           </div>
 
-          <!-- Step 3: Payment -->
+          <!-- Step 3: Review & Confirm (pay on-site) -->
           <div class="form-step" id="step3">
-            <h3 class="step-title">3. Payment</h3>
+            <h3 class="step-title">3. Review & Confirm</h3>
             <div class="booking-summary" id="bookingSummary">
               <!-- filled by JS -->
             </div>
 
-            <div class="form-group">
-              <label>Card Details</label>
-              <div id="stripe-card-element" class="stripe-input"></div>
-              <div id="card-errors" class="card-error" role="alert"></div>
+            <div class="pay-notice">
+              <span>💳</span>
+              <div>Please pay <strong>₩20,000 per person</strong> on-site. No online payment is required.</div>
             </div>
 
-            <div class="stripe-notice">
-              <span class="lock-icon">🔒</span>
-              Payments are securely processed by <strong>Stripe</strong>.
-            </div>
+            <div id="submitError" class="submit-error" role="alert"></div>
 
             <div class="form-nav">
               <button type="button" class="btn btn-ghost" onclick="goToStep(2)">← Back</button>
               <button type="submit" class="btn btn-primary" id="submitBtn">
-                <span id="submitText">Pay & Confirm Booking</span>
+                <span id="submitText">Confirm Booking</span>
                 <span id="submitSpinner" class="spinner hidden"></span>
               </button>
             </div>
@@ -307,7 +300,8 @@
             <div class="success-state">
               <div class="success-icon">✓</div>
               <h3>Booking Confirmed!</h3>
-              <p>Thank you — a confirmation has been sent to your email. We look forward to seeing you at Insadong.</p>
+              <p>Thank you — your reservation is complete. We look forward to seeing you at Insadong.</p>
+              <div class="success-pay" id="successPay"></div>
               <div class="booking-ref" id="bookingRef"></div>
               <button type="button" class="btn btn-ghost" onclick="resetForm()">Book Another Session</button>
             </div>
@@ -336,7 +330,7 @@
       </div>
       <p class="footer-copy">© 2026 Insa Chopstick Workshop. All rights reserved.</p>
       <div class="footer-links">
-        <a href="mailto:hello@insachopstick.com">Contact</a>
+        <a href="mailto:lkj1769@gmail.com">Contact</a>
         <a href="#booking">Book Now</a>
       </div>
     </div>
